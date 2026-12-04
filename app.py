@@ -2,6 +2,8 @@ import streamlit as st
 from dotenv import load_dotenv
 from pypdf import PdfReader
 from langchain_text_splitters import CharacterTextSplitter
+from langchain_huggingface import HuggingFaceEmbeddings
+from langchain_community.vectorstores import FAISS
 
 
 def get_pdf_text(pdf_docs):
@@ -10,7 +12,7 @@ def get_pdf_text(pdf_docs):
         pdf_reader =PdfReader(pdf)                      # initialize one pdfReader each pdf 
         for page in pdf_reader.pages:                   # loop through all of the pages through each pdf
             text += page.extract_text()                 # extracted the text
-        return text                                     
+    return text                                     
 
 # Split extracted_text into chunks
 def get_text_chunks(text):
@@ -22,6 +24,13 @@ def get_text_chunks(text):
     )
     chunks = text_splitter.split_text(text)
     return chunks
+
+def get_vectorstore(text_chunks):
+    #embeddings = OpenAIEmbeddings()
+    embeddings = HuggingFaceInstructEmbeddings(model_name="hkunlp/instructor-large")
+    vectorstore = FAISS.from_texts(texts=text_chunks, embedding=embeddings)
+    return vectorstore
+
 
 
 
@@ -42,10 +51,12 @@ def main():
                 raw_text = get_pdf_text(pdf_docs)
                 
                 #get text chunks
-                text_chunk = get_text_chunks(raw_text)
-                st.write(text_chunk)
+                text_chunks = get_text_chunks(raw_text)
+                st.write(text_chunks)        #
 
                 #create vector store
+                vectorstore = get_vectorstore(text_chunks)
+
 
 if __name__ == '__main__':
     main()
