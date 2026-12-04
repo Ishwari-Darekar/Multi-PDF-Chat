@@ -4,6 +4,9 @@ from pypdf import PdfReader
 from langchain_text_splitters import CharacterTextSplitter
 from langchain_huggingface import HuggingFaceEmbeddings
 from langchain_community.vectorstores import FAISS
+from langchain.chat_models import ChatOpenAI
+from langchain.memory import ConversationalBufferMemory
+from langchain.chains import ConversationalRetrivalChain
 
 
 def get_pdf_text(pdf_docs):
@@ -32,6 +35,15 @@ def get_vectorstore(text_chunks):
     return vectorstore
 
 
+def get_conversation_chain(vectorstore):
+    llm = ChatOpenAI()
+    memory = ConversationalBufferMemory(memory_key='chat_history',return_messages=True)
+    conversation_chain = ConversationalRetrivalChain.from_llm(
+        llm=llm,
+        retriver= vectorstore.as_retriver(),
+        memory = memory
+    )
+    return conversation_chain
 
 
 def main():
@@ -56,6 +68,9 @@ def main():
 
                 #create vector store
                 vectorstore = get_vectorstore(text_chunks)
+
+                #create conversation chain 
+                conversation = get_conversation_chain(vectorstore)
 
 
 if __name__ == '__main__':
