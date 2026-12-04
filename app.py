@@ -8,6 +8,7 @@ from langchain_openai import ChatOpenAI
 from langchain_classic.chains import create_retrieval_chain
 from langchain_classic.chains.combine_documents import create_stuff_documents_chain
 from langchain_core.prompts import ChatPromptTemplate
+from HTMLTempletes import css ,bot_template ,user_template
 
 def get_pdf_text(pdf_docs):
     text=""                                             # initialize the text
@@ -50,11 +51,18 @@ def main():
     load_dotenv()
     st.set_page_config(page_title="Chat with Multiple PDF's",page_icon=":books:")
 
+    st.write(css, unsafe_allow_html=True)
+
+
+
     if "conversation" not in st.session_state:
         st.session_state.conversation = None
 
     st.header("Chat with multiple PDFs :books:")
     st.text_input("Ask a question about your documents:")
+
+    st.write(user_template.replace("{{MSG}}", "Hello Robot"), unsafe_allow_html=True)
+    st.write(bot_template.replace("{{MSG}}", "Hello Human"), unsafe_allow_html=True)
 
     with st.sidebar:
         st.subheader("Your documents")
