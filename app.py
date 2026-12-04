@@ -4,10 +4,10 @@ from pypdf import PdfReader
 from langchain_text_splitters import CharacterTextSplitter
 from langchain_huggingface import HuggingFaceEmbeddings
 from langchain_community.vectorstores import FAISS
-from langchain.chat_models import ChatOpenAI
-from langchain.memory import ConversationalBufferMemory
-from langchain.chains import ConversationalRetrivalChain
-
+from langchain_openai import ChatOpenAI
+from langchain_classic.chains import create_retrieval_chain
+from langchain_classic.chains.combine_documents import create_stuff_documents_chain
+from langchain_core.prompts import ChatPromptTemplate
 
 def get_pdf_text(pdf_docs):
     text=""                                             # initialize the text
@@ -37,8 +37,8 @@ def get_vectorstore(text_chunks):
 
 def get_conversation_chain(vectorstore):
     llm = ChatOpenAI()
-    memory = ConversationalBufferMemory(memory_key='chat_history',return_messages=True)
-    conversation_chain = ConversationalRetrivalChain.from_llm(
+    memory = ConversationBufferMemory(memory_key='chat_history',return_messages=True)
+    conversation_chain = create_retrieval_chain(
         llm=llm,
         retriver= vectorstore.as_retriver(),
         memory = memory
@@ -49,6 +49,9 @@ def get_conversation_chain(vectorstore):
 def main():
     load_dotenv()
     st.set_page_config(page_title="Chat with Multiple PDF's",page_icon=":books:")
+
+    if "conversation" not in st.session_state:
+        st.session_state.conversation = None
 
     st.header("Chat with multiple PDFs :books:")
     st.text_input("Ask a question about your documents:")
@@ -70,7 +73,7 @@ def main():
                 vectorstore = get_vectorstore(text_chunks)
 
                 #create conversation chain 
-                conversation = get_conversation_chain(vectorstore)
+                st.session_state.conversation = get_conversation_chain(vectorstore)
 
 
 if __name__ == '__main__':
