@@ -1,5 +1,29 @@
 import streamlit as st
 from dotenv import load_dotenv
+from pypdf import PdfReader
+from langchain_text_splitters import CharacterTextSplitter
+
+
+def get_pdf_text(pdf_docs):
+    text=""                                             # initialize the text
+    for pdf in pdf_docs:                                # from all pdfs
+        pdf_reader =PdfReader(pdf)                      # initialize one pdfReader each pdf 
+        for page in pdf_reader.pages:                   # loop through all of the pages through each pdf
+            text += page.extract_text()                 # extracted the text
+        return text                                     
+
+# Split extracted_text into chunks
+def get_text_chunks(text):
+    text_splitter = CharacterTextSplitter(
+        separator="\n",
+        chunk_size = 1000,
+        chunk_overlap=200,
+        length_function =len
+    )
+    chunks = text_splitter.split_text(text)
+    return chunks
+
+
 
 def main():
     load_dotenv()
@@ -10,8 +34,18 @@ def main():
 
     with st.sidebar:
         st.subheader("Your documents")
-        st.file_uploader("Upload your pdf's hear and click on 'Process' ")
-        st.button("Process")
+        pdf_docs=st.file_uploader("Upload your pdf's hear and click on 'Process' ", accept_multiple_files=True)
+        if st.button("Process"):
+            with st.spinner("Processing"):
+
+                #get pdf text
+                raw_text = get_pdf_text(pdf_docs)
+                
+                #get text chunks
+                text_chunk = get_text_chunks(raw_text)
+                st.write(text_chunk)
+
+                #create vector store
 
 if __name__ == '__main__':
     main()
