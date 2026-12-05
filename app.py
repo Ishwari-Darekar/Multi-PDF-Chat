@@ -5,10 +5,15 @@ from langchain_text_splitters import CharacterTextSplitter
 from langchain_huggingface import HuggingFaceEmbeddings
 from langchain_community.vectorstores import FAISS
 from langchain_openai import ChatOpenAI
+from langchain_classic.memory import ConversationBufferMemory
 from langchain_classic.chains import create_retrieval_chain
 from langchain_classic.chains.combine_documents import create_stuff_documents_chain
 from langchain_core.prompts import ChatPromptTemplate
-from HTMLTempletes import css ,bot_template ,user_template
+from HTMLTempletes import css, bot_template, user_template
+
+
+
+
 
 def get_pdf_text(pdf_docs):
     text=""                                             # initialize the text
@@ -29,22 +34,52 @@ def get_text_chunks(text):
     chunks = text_splitter.split_text(text)
     return chunks
 
+
 def get_vectorstore(text_chunks):
-    #embeddings = OpenAIEmbeddings()
-    embeddings = HuggingFaceInstructEmbeddings(model_name="hkunlp/instructor-large")
-    vectorstore = FAISS.from_texts(texts=text_chunks, embedding=embeddings)
+    embeddings = HuggingFaceEmbeddings(
+        model_name="sentence-transformers/all-MiniLM-L6-v2"
+    )
+
+    st.write("Embedding model:", type(embeddings).__name__)
+
+    vectorstore = FAISS.from_texts(
+        texts=text_chunks,
+        embedding=embeddings
+    )
+
     return vectorstore
 
-
 def get_conversation_chain(vectorstore):
-    llm = ChatOpenAI()
-    memory = ConversationBufferMemory(memory_key='chat_history',return_messages=True)
-    conversation_chain = create_retrieval_chain(
-        llm=llm,
-        retriver= vectorstore.as_retriver(),
-        memory = memory
+    llm = ChatOpenAI(model="gpt-4o-mini", temperature=0)
+
+    memory = ConversationBufferMemory(
+        memory_key='chat_history',
+        return_messages=True
     )
+
+    prompt = ChatPromptTemplate.from_messages([
+        ("system", "Answer the question based on the following context:\n{context}"),
+        ("human", "{input}")
+    ])
+
+    document_chain = create_stuff_documents_chain(llm, prompt)
+
+    conversation_chain = create_retrieval_chain(
+        vectorstore.as_retriever(),
+        document_chain
+    )
+
     return conversation_chain
+
+
+def handle_userinput(user_question):
+    response = st.session_state.conversation.invoke({"input": user_question})
+    st.session_state.chat_history = [
+        {"role": "user", "content": user_question},
+        {"role": "assistant", "content": response["answer"]}
+    ]
+    st.write(user_template.replace("{{MSG}}", user_question),unsafe_allow_html=True)
+    st.write(bot_template.replace("{{MSG}}", response["answer"]),unsafe_allow_html=True)
 
 
 def main():
@@ -53,13 +88,15 @@ def main():
 
     st.write(css, unsafe_allow_html=True)
 
-
-
     if "conversation" not in st.session_state:
         st.session_state.conversation = None
+    if "chat_history" not in st.session_state:
+        st.session_state.chat_history = None
 
     st.header("Chat with multiple PDFs :books:")
-    st.text_input("Ask a question about your documents:")
+    user_question = st.text_input("Ask a question about your documents:")
+    if user_question:
+        handle_userinput(user_question)
 
     st.write(user_template.replace("{{MSG}}", "Hello Robot"), unsafe_allow_html=True)
     st.write(bot_template.replace("{{MSG}}", "Hello Human"), unsafe_allow_html=True)
