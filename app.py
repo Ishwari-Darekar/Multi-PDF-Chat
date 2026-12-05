@@ -72,7 +72,12 @@ def get_conversation_chain(vectorstore):
 
 
 def handle_userinput(user_question):
-    response = st.session_state.conversation.invoke({"input": user_question})
+    conversation = st.session_state.conversation
+    if conversation is None:
+        st.info("Upload and process at least one PDF before asking a question.")
+        return
+
+    response = conversation.invoke({"input": user_question})
     st.session_state.chat_history = [
         {"role": "user", "content": user_question},
         {"role": "assistant", "content": response["answer"]}
@@ -104,20 +109,23 @@ def main():
         st.subheader("Your documents")
         pdf_docs=st.file_uploader("Upload your pdf's hear and click on 'Process' ", accept_multiple_files=True)
         if st.button("Process"):
-            with st.spinner("Processing"):
+            if not pdf_docs:
+                st.warning("Upload at least one PDF before processing.")
+            else:
+                with st.spinner("Processing"):
 
-                #get pdf text
-                raw_text = get_pdf_text(pdf_docs)
-                
-                #get text chunks
-                text_chunks = get_text_chunks(raw_text)
-                st.write(text_chunks)        #
+                    #get pdf text
+                    raw_text = get_pdf_text(pdf_docs)
 
-                #create vector store
-                vectorstore = get_vectorstore(text_chunks)
+                    #get text chunks
+                    text_chunks = get_text_chunks(raw_text)
+                    st.write(text_chunks)        #
 
-                #create conversation chain 
-                st.session_state.conversation = get_conversation_chain(vectorstore)
+                    #create vector store
+                    vectorstore = get_vectorstore(text_chunks)
+
+                    #create conversation chain
+                    st.session_state.conversation = get_conversation_chain(vectorstore)
 
 
 if __name__ == '__main__':
