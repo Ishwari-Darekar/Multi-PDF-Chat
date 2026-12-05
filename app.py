@@ -4,7 +4,7 @@ from pypdf import PdfReader
 from langchain_text_splitters import CharacterTextSplitter
 from langchain_huggingface import HuggingFaceEmbeddings
 from langchain_community.vectorstores import FAISS
-from langchain_openai import ChatOpenAI
+from langchain_groq import ChatGroq
 from langchain_classic.memory import ConversationBufferMemory
 from langchain_classic.chains import create_retrieval_chain
 from langchain_classic.chains.combine_documents import create_stuff_documents_chain
@@ -49,13 +49,11 @@ def get_vectorstore(text_chunks):
 
     return vectorstore
 
-def get_conversation_chain(vectorstore):
-    llm = ChatOpenAI(model="gpt-4o-mini", temperature=0)
 
-    memory = ConversationBufferMemory(
-        memory_key='chat_history',
-        return_messages=True
-    )
+def get_conversation_chain(vectorstore):
+    llm = ChatGroq(model="openai/gpt-oss-120b",temperature=0)
+
+    memory = ConversationBufferMemory(memory_key='chat_history',return_messages=True)
 
     prompt = ChatPromptTemplate.from_messages([
         ("system", "Answer the question based on the following context:\n{context}"),
@@ -70,6 +68,7 @@ def get_conversation_chain(vectorstore):
     )
 
     return conversation_chain
+
 
 
 def handle_userinput(user_question):
