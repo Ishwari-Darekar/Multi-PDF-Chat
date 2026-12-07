@@ -1,3 +1,6 @@
+import re
+from pathlib import Path
+
 import streamlit as st
 from dotenv import load_dotenv
 from pypdf import PdfReader
@@ -9,10 +12,32 @@ from langchain_classic.memory import ConversationBufferMemory
 from langchain_classic.chains import create_retrieval_chain
 from langchain_classic.chains.combine_documents import create_stuff_documents_chain
 from langchain_core.prompts import ChatPromptTemplate
-from HTMLTempletes import css, bot_template, user_template
+from HTMLTempletes import css
 
 
+def normalize_math_delimiters(content):
+    content = re.sub(
+        r"\\\[(.*?)\\\]",
+        r"$$\n\1\n$$",
+        content,
+        flags=re.DOTALL
+    )
+    return re.sub(r"\\\((.*?)\\\)", r"$\1$", content, flags=re.DOTALL)
 
+def display_chat_message(role, content):
+    avatar_name = "user.webp" if role == "user" else "bot.webp"
+    avatar_path = Path(__file__).resolve().parent / "Image" / avatar_name
+
+    if role == "assistant":
+        content = normalize_math_delimiters(content)
+
+    with st.chat_message(role, avatar=avatar_path):
+        label = "You" if role == "user" else "PDF Assistant"
+        st.markdown(
+            f'<div class="chat-name {role}">{label}</div>',
+            unsafe_allow_html=True
+        )
+        st.markdown(content)
 
 
 def get_pdf_text(pdf_docs):
@@ -71,39 +96,81 @@ def get_conversation_chain(vectorstore):
 
 
 
+
 def handle_userinput(user_question):
+
     conversation = st.session_state.conversation
+
     if conversation is None:
-        st.info("Upload and process at least one PDF before asking a question.")
+        st.info(
+            "Please upload and process at least one PDF before asking questions."
+        )
         return
 
-    response = conversation.invoke({"input": user_question})
-    st.session_state.chat_history = [
-        {"role": "user", "content": user_question},
-        {"role": "assistant", "content": response["answer"]}
-    ]
-    st.write(user_template.replace("{{MSG}}", user_question),unsafe_allow_html=True)
-    st.write(bot_template.replace("{{MSG}}", response["answer"]),unsafe_allow_html=True)
+    try:
 
+        display_chat_message("user", user_question)
 
+        # Generate response
+        with st.spinner("PDF Assistant is thinking..."):
+
+            response = conversation.invoke({
+                "input": user_question
+            })
+
+        answer = response["answer"]
+
+        display_chat_message("assistant", answer)
+
+        # Save conversation history
+        st.session_state.chat_history.append({
+            "role": "user",
+            "content": user_question
+        })
+
+        st.session_state.chat_history.append({
+            "role": "assistant",
+            "content": answer
+        })
+
+    except Exception as e:
+
+        st.error(f"Something went wrong: {str(e)}")
+
+        
 def main():
     load_dotenv()
     st.set_page_config(page_title="Chat with Multiple PDF's",page_icon=":books:")
 
-    st.write(css, unsafe_allow_html=True)
+    st.markdown(css, unsafe_allow_html=True)
 
     if "conversation" not in st.session_state:
         st.session_state.conversation = None
     if "chat_history" not in st.session_state:
-        st.session_state.chat_history = None
+        st.session_state.chat_history = []
 
-    st.header("Chat with multiple PDFs :books:")
+    st.markdown(
+        """
+        <div class="main-title-container">
+            <span class="main-title">
+                Chat with Multiple PDFs
+            </span>
+            <span class="book-icon">📚</span>
+        </div>
+
+        <div class="subtitle">
+            Your intelligent document assistant.
+            Upload, explore and get answers from multiple PDF documents.
+        </div>
+        """,
+        unsafe_allow_html=True
+    )
     user_question = st.text_input("Ask a question about your documents:")
     if user_question:
         handle_userinput(user_question)
 
-    st.write(user_template.replace("{{MSG}}", "Hello Robot"), unsafe_allow_html=True)
-    st.write(bot_template.replace("{{MSG}}", "Hello Human"), unsafe_allow_html=True)
+    display_chat_message("user", "Hello Robot")
+    display_chat_message("assistant", "Hello Human")
 
     with st.sidebar:
         st.subheader("Your documents")
