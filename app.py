@@ -65,8 +65,6 @@ def get_vectorstore(text_chunks):
         model_name="sentence-transformers/all-MiniLM-L6-v2"
     )
 
-    st.write("Embedding model:", type(embeddings).__name__)
-
     vectorstore = FAISS.from_texts(
         texts=text_chunks,
         embedding=embeddings
@@ -186,7 +184,7 @@ def main():
 
                     #get text chunks
                     text_chunks = get_text_chunks(raw_text)
-                    st.write(text_chunks)        #
+                    #st.write(text_chunks)        
 
                     #create vector store
                     vectorstore = get_vectorstore(text_chunks)
