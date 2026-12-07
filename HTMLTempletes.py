@@ -115,6 +115,7 @@ css = """
 }
 
 [data-testid="stSidebar"] h3 {
+    font-family: "Trebuchet MS", "Segoe UI", sans-serif;
     font-size: 20px;
     font-weight: 700;
     letter-spacing: -0.015em;
@@ -123,6 +124,7 @@ css = """
 
 [data-testid="stSidebar"] [data-testid="stFileUploader"] label,
 [data-testid="stSidebar"] [data-testid="stFileUploader"] label p {
+    font-family: "Trebuchet MS", "Segoe UI", sans-serif;
     font-size: 15px;
     font-weight: 500;
     line-height: 1.55;
