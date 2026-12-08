@@ -1,8 +1,11 @@
-# Chat with Multiple PDFs 📚
+# Multiple PDFs Chat 📚
 
 A simple **AI-powered PDF question-answering application** built with Python and Streamlit.
 
 Upload multiple PDF files, ask questions about their contents, and get answers based on relevant passages retrieved from those documents. The application uses **Retrieval-Augmented Generation (RAG)**: it searches your documents first, then provides the retrieved information to a language model to help generate an answer.
+
+<img width="959" height="448" alt="image" src="https://github.com/user-attachments/assets/f9ce734b-ff6a-47e2-809f-fe27e782a7af" />
+
 
 ## 1. What Does This Project Do?
 
