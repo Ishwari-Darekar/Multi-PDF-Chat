@@ -198,7 +198,7 @@ Create `.env` locally for your API key. It is intentionally not part of the trac
 - **Conversation memory is not connected:** Although a memory object is initialized, it is not passed into the retrieval chain. Earlier questions are not automatically used as context for later answers.
 - **No page citations:** Page metadata is not retained for displaying source pages with answers.
 
-## 10. Future Improvements
+## 9. Future Improvements
 
 - Persist FAISS indexes so processed documents can be reused.
 - Add OCR support for scanned PDFs.
